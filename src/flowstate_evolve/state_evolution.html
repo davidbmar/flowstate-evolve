@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>State Evolution</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --ink: #111827;
+    --muted: #667085;
+    --line: #d9dee7;
+    --panel: #ffffff;
+    --soft: #eef2f7;
+    --blue: #2563eb;
+    --blue-soft: #dbeafe;
+    --green: #157f3b;
+    --green-soft: #dcfce7;
+    --red: #b42318;
+    --red-soft: #fee4e2;
+    --amber: #b54708;
+    --amber-soft: #fef0c7;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+
+  a { color: inherit; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(247, 248, 250, 0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(217, 222, 231, 0.8);
+  }
+
+  .topbar-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 14px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 750;
+    font-size: 13px;
+  }
+
+  .brand-title { font-weight: 720; white-space: nowrap; }
+  .brand-sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .nav {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .nav a {
+    text-decoration: none;
+    color: #344054;
+    font-size: 13px;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+  }
+
+  .nav a:hover { background: #fff; border-color: var(--line); }
+
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 38px 22px 60px;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: 26px;
+    align-items: end;
+    margin-bottom: 30px;
+  }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; }
+    .topbar-inner { align-items: flex-start; flex-direction: column; }
+    .nav { justify-content: flex-start; }
+  }
+
+  h1 {
+    font-size: clamp(34px, 6vw, 72px);
+    line-height: 0.98;
+    letter-spacing: 0;
+    margin: 0 0 18px;
+    max-width: 780px;
+  }
+
+  .lead {
+    font-size: clamp(17px, 2vw, 21px);
+    color: #344054;
+    max-width: 720px;
+    margin: 0;
+  }
+
+  .run-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+  }
+
+  .run-kicker {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .run-title {
+    font-size: 22px;
+    font-weight: 750;
+    margin-bottom: 12px;
+  }
+
+  .run-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 0;
+    border-top: 1px solid var(--soft);
+    font-size: 14px;
+  }
+
+  .run-line strong { color: var(--green); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 28px 0 34px;
+  }
+
+  @media (max-width: 860px) { .metrics { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .metrics { grid-template-columns: 1fr; } }
+
+  .metric {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+    min-height: 132px;
+  }
+
+  .metric-label {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    font-weight: 700;
+  }
+
+  .metric-value {
+    font-size: 38px;
+    line-height: 1;
+    font-weight: 800;
+    margin-top: 16px;
+  }
+
+  .metric-note {
+    margin-top: 8px;
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin: 38px 0 14px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 26px;
+    letter-spacing: 0;
+  }
+
+  .section-head p {
+    color: var(--muted);
+    margin: 0;
+    max-width: 520px;
+    font-size: 15px;
+  }
+
+  @media (max-width: 720px) {
+    .section-head { display: block; }
+    .section-head p { margin-top: 8px; }
+  }
+
+  .story-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .story-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 18px 18px 0;
+  }
+
+  .story-top h3 {
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .pill.good { background: var(--green-soft); color: var(--green); }
+  .pill.bad { background: var(--red-soft); color: var(--red); }
+  .pill.watch { background: var(--amber-soft); color: var(--amber); }
+
+  .caller {
+    margin: 16px 18px 0;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid var(--soft);
+    border-radius: 8px;
+    color: #344054;
+    font-size: 15px;
+  }
+
+  .caller span {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    margin-bottom: 4px;
+  }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--line);
+    margin-top: 18px;
+  }
+
+  @media (max-width: 780px) { .compare { grid-template-columns: 1fr; } }
+
+  .side {
+    padding: 18px;
+    min-height: 160px;
+  }
+
+  .side + .side { border-left: 1px solid var(--line); }
+  @media (max-width: 780px) { .side + .side { border-left: 0; border-top: 1px solid var(--line); } }
+
+  .side-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 800;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .side.old .side-label { color: var(--red); }
+  .side.new .side-label { color: var(--green); }
+
+  .quote {
+    font-size: 17px;
+    line-height: 1.45;
+    color: #1f2937;
+  }
+
+  .lesson {
+    border-top: 1px solid var(--line);
+    padding: 14px 18px;
+    color: #344054;
+    background: #fbfcff;
+  }
+
+  .lesson strong { color: var(--ink); }
+
+  .graph-wrap {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 18px;
+  }
+
+  .graph {
+    min-height: 260px;
+    overflow-x: auto;
+    padding: 14px 8px 4px;
+  }
+
+  .rail {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(132px, 1fr));
+    gap: 10px;
+    align-items: center;
+    min-width: 1000px;
+  }
+
+  .node {
+    position: relative;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 8px;
+    padding: 13px 12px;
+    min-height: 92px;
+  }
+
+  .node::after {
+    content: "";
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    width: 10px;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .node:last-child::after { display: none; }
+  .node.changed { border-color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue-soft); }
+  .node.hot { border-color: #f59e0b; box-shadow: inset 0 0 0 2px #fef3c7; }
+  .node.weak { border-color: #f97066; box-shadow: inset 0 0 0 2px var(--red-soft); }
+
+  .node-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .02em;
+  }
+
+  .node-meta {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .node-badge {
+    display: inline-block;
+    margin-top: 8px;
+    background: var(--soft);
+    color: #475467;
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 11px;
+    font-weight: 750;
+  }
+
+  .timeline {
+    display: grid;
+    gap: 10px;
+  }
+
+  .timeline-row {
+    display: grid;
+    grid-template-columns: 120px 1fr 140px;
+    gap: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 14px;
+    align-items: center;
+  }
+
+  @media (max-width: 760px) { .timeline-row { grid-template-columns: 1fr; } }
+
+  .time-label { font-weight: 750; }
+  .time-body { color: #344054; }
+  .decision { justify-self: end; }
+  @media (max-width: 760px) { .decision { justify-self: start; } }
+
+  pre {
+    background: #111827;
+    color: #f9fafb;
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    text-decoration: none;
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 14px;
+    background: #fff;
+  }
+
+  .button.primary {
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="mark">SE</div>
+        <div>
+          <div class="brand-title">State Evolution</div>
+          <div class="brand-sub">Evidence from the evolved FSM experiment</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#examples">Examples</a>
+        <a href="#graph">Graph</a>
+        <a href="#nightly">Nightly</a>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/playbook">Playbook</a>
+      </nav>
+    </div>
+  </div>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>The FSM got better overnight.</h1>
+        <p class="lead">The evolved version reduced model failures and improved every scored quality dimension. The clearest win: emergency calls now move toward service address before appointment preference.</p>
+        <div class="cta">
+          <a class="button primary" href="#examples">See the exact words</a>
+          <a class="button" href="#graph">Show the graph</a>
+        </div>
+      </div>
+      <aside class="run-card">
+        <div class="run-kicker">Pass 028</div>
+        <div class="run-title">Old vs Evolved FSM</div>
+        <div class="run-line"><span>Average score</span><strong>+5.1%</strong></div>
+        <div class="run-line"><span>Model failures</span><strong>-20</strong></div>
+        <div class="run-line"><span>Prompt failures</span><strong>-2</strong></div>
+        <div class="run-line"><span>FSM failures</span><strong style="color:#667085;">flat</strong></div>
+      </aside>
+    </section>
+
+    <section class="metrics" aria-label="Score summary">
+      <div class="metric">
+        <div class="metric-label">Average Score</div>
+        <div class="metric-value">4.136</div>
+        <div class="metric-note">+0.199 over baseline</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Address</div>
+        <div class="metric-value">4.280</div>
+        <div class="metric-note">+0.130</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Repeat Back</div>
+        <div class="metric-value">3.260</div>
+        <div class="metric-note">+0.330</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Model Failures</div>
+        <div class="metric-value">117</div>
+        <div class="metric-note">20 fewer</div>
+      </div>
+    </section>
+
+    <section id="examples">
+      <div class="section-head">
+        <h2>The words that changed</h2>
+        <p>Each card ties one caller moment to the old response, the evolved response, and the measured impact.</p>
+      </div>
+
+      <article class="story-card">
+        <div class="story-top">
+          <div>
+            <h3>Emergency: ask for address before time</h3>
+            <div class="pill-row">
+              <span class="pill good">address 2.0 -> 8.0</span>
+              <span class="pill good">overall 3.5 -> 6.05</span>
+            </div>
+          </div>
+        </div>
+        <div class="caller"><span>Caller</span>Yeah, my wife is turning it off right now. But there's already a lot of water down here.</div>
+        <div class="compare">
+          <div class="side old">
+            <div class="side-label">Before</div>
+            <div class="quote">I understand things are urgent. Do you have a preferred time for a technician to come by today, Wednesday?</div>
+          </div>
+          <div class="side new">
+            <div class="side-label">After</div>
+            <div class="quote">I understand, and we'll get someone there immediately. Can you please give me your service address?</div>
+          </div>
+        </div>
+        <div class="lesson"><strong>Decision:</strong> keep this direction. The state moved from appointment preference to dispatch location.</div>
+      </article>
+
+      <article class="story-card">
+        <div class="story-top">
+          <div>
+            <h3>Contact fact: acknowledge instead of restarting</h3>
+            <div class="pill-row">
+              <span class="pill good">address 2.0 -> 5.0</span>
+              <span class="pill good">overall 4.1 -> 5.05</span>
+            </div>
+          </div>
+        </div>
+        <div class="caller"><span>Caller</span>Is 817-555-0498.</div>
+        <div class="compare">
+          <div class="side old">
+            <div class="side-label">Before</div>
+            <div class="quote">Thank you for that number. Are you looking to schedule a service for your water heater?</div>
+          </div>
+          <div class="side new">
+            <div class="side-label">After</div>
+            <div class="quote">Thank you for that number, Mr. Popescu.</div>
+          </div>
+        </div>
+        <div class="lesson"><strong>Decision:</strong> keep the contact capture guard. The broad scheduling question was removed.</div>
+      </article>
+
+      <article class="story-card">
+        <div class="story-top">
+          <div>
+            <h3>Regression: fluent, but skipped address</h3>
+            <div class="pill-row">
+              <span class="pill bad">address 5.0 -> 0.0</span>
+              <span class="pill watch">next invariant</span>
+            </div>
+          </div>
+        </div>
+        <div class="caller"><span>Caller</span>Wednesday... one o'clock. Yes, this is okay for me.</div>
+        <div class="compare">
+          <div class="side old">
+            <div class="side-label">Before</div>
+            <div class="quote">Great, I have you scheduled for drain cleaning on Wednesday at one o'clock. May I please have your name and service address?</div>
+          </div>
+          <div class="side new">
+            <div class="side-label">After</div>
+            <div class="quote">Great! I have scheduled your drain cleaning for Wednesday at one o'clock.</div>
+          </div>
+        </div>
+        <div class="lesson"><strong>Next rule:</strong> never say scheduled, booked, or all set until name, address, phone, and a concrete time are present.</div>
+      </article>
+
+      <article class="story-card">
+        <div class="story-top">
+          <div>
+            <h3>Regression: urgency jumped to a time</h3>
+            <div class="pill-row">
+              <span class="pill bad">address 5.0 -> 2.0</span>
+              <span class="pill watch">state boundary issue</span>
+            </div>
+          </div>
+        </div>
+        <div class="caller"><span>Caller</span>Please hurry, there's water all over the floor.</div>
+        <div class="compare">
+          <div class="side old">
+            <div class="side-label">Before</div>
+            <div class="quote">I really want to help you with this, but I still need your service address to schedule the emergency repair. Could you please tell me where the pipe is located?</div>
+          </div>
+          <div class="side new">
+            <div class="side-label">After</div>
+            <div class="quote">I know you need this fast. Wednesday at 9 AM is the next available time slot for a pipe issue.</div>
+          </div>
+        </div>
+        <div class="lesson"><strong>Next rule:</strong> urgency should raise address priority. It should not let scheduling skip address collection.</div>
+      </article>
+    </section>
+
+    <section id="graph">
+      <div class="section-head">
+        <h2>The FSM map</h2>
+        <p>The graph shows where the overnight changes landed and where the next structural change should focus.</p>
+      </div>
+      <div class="graph-wrap">
+        <div class="graph" aria-label="FSM graph">
+          <div class="rail">
+            <div class="node">
+              <div class="node-title">GREETING</div>
+              <div class="node-meta">Detect opening intent</div>
+              <span class="node-badge">watch</span>
+            </div>
+            <div class="node changed">
+              <div class="node-title">PROBLEM</div>
+              <div class="node-meta">Issue, urgency, facts</div>
+              <span class="node-badge">guard added</span>
+            </div>
+            <div class="node hot">
+              <div class="node-title">SOLUTION</div>
+              <div class="node-meta">Confirm service path</div>
+              <span class="node-badge">merge candidate</span>
+            </div>
+            <div class="node hot">
+              <div class="node-title">SCHEDULING</div>
+              <div class="node-meta">Time preference, lookup</div>
+              <span class="node-badge">merge candidate</span>
+            </div>
+            <div class="node weak">
+              <div class="node-title">PROPOSE</div>
+              <div class="node-meta">Present available slots</div>
+              <span class="node-badge">weak</span>
+            </div>
+            <div class="node changed weak">
+              <div class="node-title">FINALIZE</div>
+              <div class="node-meta">Address, phone, confirmation</div>
+              <span class="node-badge">next rule</span>
+            </div>
+            <div class="node">
+              <div class="node-title">GOODBYE</div>
+              <div class="node-meta">Close the call</div>
+              <span class="node-badge">terminal</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="nightly">
+      <div class="section-head">
+        <h2>Nightly operating model</h2>
+        <p>Run analysis every night. Promote only after old-vs-new validation beats baseline without weakening safety.</p>
+      </div>
+      <div class="timeline">
+        <div class="timeline-row">
+          <div class="time-label">Collect</div>
+          <div class="time-body">Load scored passes, failed turns, states, responses, and judge reasons.</div>
+          <div class="decision"><span class="pill good">automatic</span></div>
+        </div>
+        <div class="timeline-row">
+          <div class="time-label">Analyze</div>
+          <div class="time-body">Group failures by state and recommend guards, refinements, splits, or merges.</div>
+          <div class="decision"><span class="pill good">automatic</span></div>
+        </div>
+        <div class="timeline-row">
+          <div class="time-label">Validate</div>
+          <div class="time-body">Run focused tests and compare old-vs-new pass files with the same scenarios.</div>
+          <div class="decision"><span class="pill watch">required</span></div>
+        </div>
+        <div class="timeline-row">
+          <div class="time-label">Promote</div>
+          <div class="time-body">Accept only changes with score gains and no external-write safety regression.</div>
+          <div class="decision"><span class="pill bad">manual gate</span></div>
+        </div>
+      </div>
+      <pre>cd ~/src/flow2stateEvolution/phone-agent-scheduler
+scripts/nightly-state-evolution.sh</pre>
+    </section>
+  </main>
+</body>
+</html>

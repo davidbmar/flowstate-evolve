@@ -7,7 +7,6 @@ candidate recommendations that can be validated before promotion.
 
 from __future__ import annotations
 
-import argparse
 import copy
 import json
 import re
@@ -448,25 +447,3 @@ def analyze(flow_path: Path, passes_dir: Path, output_dir: Path | None = None) -
     return report
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Analyze state-level evolution opportunities.")
-    parser.add_argument("--flow", type=Path, default=Path("phone_agent/flows/booking.yaml"))
-    parser.add_argument("--passes", type=Path, default=Path("data/passes"))
-    parser.add_argument("--out", type=Path, default=Path("data/state_evolution/latest"))
-    parser.add_argument("--json", action="store_true", help="Print full JSON report.")
-    args = parser.parse_args(argv)
-
-    report = analyze(args.flow, args.passes, args.out)
-    if args.json:
-        print(json.dumps(report, indent=2))
-    else:
-        print(f"loaded {report['turns_loaded']} scored turns")
-        print(f"wrote {args.out / 'state_evolution_report.json'}")
-        for action in report["actions"]:
-            subject = action.get("state") or " + ".join(action.get("states", []))
-            print(f"{action['action']:>14}  {subject:<36} {action.get('confidence', '')}  {action.get('reason', '')}")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

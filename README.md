@@ -83,11 +83,62 @@ Local paths used during development:
 cd ~/src/flowstate-evolve
 python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m pytest -q      # should report 26 passed
+```
+
+The install puts a `flowstate-evolve` script on the venv `$PATH` with two
+subcommands:
+
+```bash
+.venv/bin/flowstate-evolve --help
+.venv/bin/flowstate-evolve analyze --help
+.venv/bin/flowstate-evolve compare --help
+```
+
+## Repository Layout
+
+```text
+flowstate-evolve/
+├── src/flowstate_evolve/        # importable Python package
+│   ├── __init__.py              # public API — analyze, compare_passes, …
+│   ├── analyzer.py              # state-level evidence + action recommender
+│   ├── compare.py               # old-vs-new pass scorecard diff
+│   └── cli.py                   # argparse entry point → `flowstate-evolve`
+├── tests/                       # pytest — run with `pytest -q` (26 cases)
+│   ├── test_analyzer.py         # fact tags, response smells, action recs
+│   └── test_compare.py          # metric rows + direction-aware verdicts
+├── docs/                        # design docs for humans and coding agents
+│   ├── agent-brief.md           # implementation brief for Claude / Codex
+│   ├── repo-map.md              # which repo does which job
+│   ├── packaging-plan.md        # extraction roadmap from the prototype
+│   └── case-studies.md          # real before/after evaluation deltas
+├── dashboard/                   # static HTML viewer prototype
+│   └── state_evolution.html     # open directly in a browser, no build step
+├── examples/                    # reference data (placeholder — see Status)
+├── scripts/                     # developer CLIs (placeholder — see Status)
+├── LICENSE                      # MIT
+├── pyproject.toml               # PEP-621, src-layout, pytest config
+└── README.md                    # this file
 ```
 
 ## Analyze A Workflow
 
-Using the phone scheduler prototype data:
+Pipe a flowstate YAML + a directory of scored `pass_*.json` files through
+the analyzer. It produces a `state_evolution_report.json` and a candidate
+YAML (`<flow>.candidate.yaml`) with `state_evolution:` metadata annotating
+the recommended refine/guard/split/merge actions.
+
+```bash
+flowstate-evolve analyze \
+  --flow <path-to-flow.yaml> \
+  --passes <dir-of-pass_*.json> \
+  --out /tmp/flowstate-evolve-report
+```
+
+The report never mutates the live flow — it's up to a human (or a
+downstream promotion gate) to decide whether to promote any action.
+
+The prototype example paths currently live outside the repo:
 
 ```bash
 flowstate-evolve analyze \
@@ -97,6 +148,14 @@ flowstate-evolve analyze \
 ```
 
 ## Compare Old vs New
+
+```bash
+flowstate-evolve compare \
+  --old <old-pass.json> \
+  --new <new-pass.json>
+```
+
+Or against the prototype data:
 
 ```bash
 flowstate-evolve compare \

@@ -83,15 +83,16 @@ Local paths used during development:
 cd ~/src/flowstate-evolve
 python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
-.venv/bin/python -m pytest -q      # should report 26 passed
+.venv/bin/python -m pytest -q
 ```
 
-The install puts a `flowstate-evolve` script on the venv `$PATH` with two
+The install puts a `flowstate-evolve` script on the venv `$PATH` with three
 subcommands:
 
 ```bash
 .venv/bin/flowstate-evolve --help
 .venv/bin/flowstate-evolve analyze --help
+.venv/bin/flowstate-evolve import-phone-pass --help
 .venv/bin/flowstate-evolve compare --help
 ```
 
@@ -103,8 +104,9 @@ flowstate-evolve/
 │   ├── __init__.py              # public API — analyze, compare_passes, …
 │   ├── analyzer.py              # state-level evidence + action recommender
 │   ├── compare.py               # old-vs-new pass scorecard diff
+│   ├── evidence.py              # normalized JSONL evidence contract
 │   └── cli.py                   # argparse entry point → `flowstate-evolve`
-├── tests/                       # pytest — run with `pytest -q` (26 cases)
+├── tests/                       # pytest — run with `pytest -q`
 │   ├── test_analyzer.py         # fact tags, response smells, action recs
 │   └── test_compare.py          # metric rows + direction-aware verdicts
 ├── docs/                        # design docs for humans and coding agents
@@ -123,22 +125,33 @@ flowstate-evolve/
 
 ## Analyze A Workflow
 
-Pipe a flowstate YAML + a directory of scored `pass_*.json` files through
+Pipe a flowstate YAML + normalized scored evidence through
 the analyzer. It produces a `state_evolution_report.json` and a candidate
 YAML (`<flow>.candidate.yaml`) with `state_evolution:` metadata annotating
 the recommended refine/guard/split/merge actions.
 
+For phone scheduler runs, first normalize a pass file:
+
+```bash
+flowstate-evolve import-phone-pass \
+  --pass ~/src/phone-agent-scheduler/data/passes/pass_028.json \
+  --out /tmp/pass_028.evidence.jsonl
+```
+
+Then analyze that generic evidence file:
+
 ```bash
 flowstate-evolve analyze \
   --flow <path-to-flow.yaml> \
-  --passes <dir-of-pass_*.json> \
+  --evidence /tmp/pass_028.evidence.jsonl \
   --out /tmp/flowstate-evolve-report
 ```
 
 The report never mutates the live flow — it's up to a human (or a
 downstream promotion gate) to decide whether to promote any action.
 
-The prototype example paths currently live outside the repo:
+For backwards compatibility while extracting the prototype, `analyze` can also
+read a directory of phone scheduler `pass_*.json` files directly:
 
 ```bash
 flowstate-evolve analyze \

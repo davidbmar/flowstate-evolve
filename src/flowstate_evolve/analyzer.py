@@ -18,6 +18,8 @@ from typing import Any
 
 import yaml
 
+from flowstate_evolve.evidence import load_evidence_turns
+
 
 LOW_SCORE_THRESHOLD = 5.0
 MERGE_MIN_PAIR_COUNT = 4
@@ -100,6 +102,11 @@ def iter_turns_from_passes(passes_dir: Path) -> list[dict[str, Any]]:
                 previous_state = row.get("state") or previous_state
                 turns.append(row)
     return turns
+
+
+def iter_turns_from_evidence(evidence_path: Path) -> list[dict[str, Any]]:
+    """Load scored turns from normalized flowstate-evolve evidence JSONL."""
+    return load_evidence_turns(evidence_path)
 
 
 def _weakest_dimension(scores: dict[str, Any]) -> str:
@@ -424,17 +431,33 @@ def build_candidate_flow(flow: dict[str, Any], actions: list[dict[str, Any]]) ->
     return candidate
 
 
-def analyze(flow_path: Path, passes_dir: Path, output_dir: Path | None = None) -> dict[str, Any]:
+def analyze(
+    flow_path: Path,
+    passes_dir: Path | None = None,
+    output_dir: Path | None = None,
+    *,
+    evidence_path: Path | None = None,
+) -> dict[str, Any]:
+    if bool(passes_dir) == bool(evidence_path):
+        raise ValueError("provide exactly one of passes_dir or evidence_path")
+
     flow = load_yaml(flow_path)
-    turns = iter_turns_from_passes(passes_dir)
+    if evidence_path:
+        turns = iter_turns_from_evidence(evidence_path)
+        source = {"evidence_path": str(evidence_path)}
+    else:
+        assert passes_dir is not None
+        turns = iter_turns_from_passes(passes_dir)
+        source = {"passes_dir": str(passes_dir)}
+
     evidence = build_state_evidence(turns)
     actions = recommend_state_actions(flow, evidence)
     report = {
         "flow_path": str(flow_path),
-        "passes_dir": str(passes_dir),
         "turns_loaded": len(turns),
         "states_with_evidence": sorted(evidence),
         "actions": actions,
+        **source,
     }
 
     if output_dir:
@@ -445,5 +468,4 @@ def analyze(flow_path: Path, passes_dir: Path, output_dir: Path | None = None) -
             yaml.safe_dump(candidate, sort_keys=False, allow_unicode=False)
         )
     return report
-
 
